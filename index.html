@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sky's the Limit — Flick Trainer | Cloud9 x JetBrains Hackathon</title>
+<style>
+  :root{
+    --sky:#00a3e0; --sky-deep:#0077b6; --navy:#0b1e33; --navy2:#12283f;
+    --cloud:#eaf6ff; --gold:#ffc531; --red:#ff4d5e; --green:#2ee6a8;
+    --ink:#eaf6ff; --muted:#9db8cc;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:linear-gradient(180deg,#071524 0%, #0b1e33 55%, #0e2a47 100%);
+    color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    overflow:hidden; user-select:none;
+  }
+  /* ---------- screens ---------- */
+  .screen{position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px;}
+  .hidden{display:none !important;}
+  h1{font-size:clamp(34px,6vw,64px); letter-spacing:2px; line-height:1.05; text-align:center; font-weight:900;}
+  h1 .sky{color:var(--sky);}
+  h1 .limit{color:var(--gold);}
+  .tagline{margin-top:10px; color:var(--muted); font-size:clamp(14px,2vw,19px); text-align:center; max-width:640px; line-height:1.5;}
+  .cloud-row{display:flex; gap:10px; margin:22px 0 6px; font-size:34px;}
+  .btn{
+    cursor:pointer; border:none; border-radius:999px; padding:16px 44px;
+    font-size:20px; font-weight:800; letter-spacing:1px; color:#04263b;
+    background:linear-gradient(180deg,#37c4f5,#00a3e0);
+    box-shadow:0 6px 0 #00648f, 0 12px 24px rgba(0,0,0,.45);
+    transition:transform .06s ease, box-shadow .06s ease;
+  }
+  .btn:hover{transform:translateY(-2px);}
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #00648f, 0 6px 12px rgba(0,0,0,.45);}
+  .btn.gold{background:linear-gradient(180deg,#ffd95e,#ffc531); box-shadow:0 6px 0 #b98a00, 0 12px 24px rgba(0,0,0,.45); color:#3a2a00;}
+  .btn.ghost{background:transparent; color:var(--ink); border:2px solid #3a5a78; box-shadow:none; padding:12px 28px; font-size:16px;}
+  .btn-row{display:flex; gap:14px; margin-top:26px; flex-wrap:wrap; justify-content:center;}
+  .howto{margin-top:26px; background:rgba(255,255,255,.06); border:1px solid #22405e; border-radius:16px; padding:16px 22px; max-width:620px; line-height:1.9; font-size:16px;}
+  .howto b{color:var(--gold);}
+  .dot{display:inline-block; width:16px; height:16px; border-radius:50%; vertical-align:-2px; margin-right:6px;}
+  .dot.std{background:radial-gradient(circle at 35% 35%, #8fdcff, var(--sky) 60%, var(--sky-deep)); border:2px solid #fff;}
+  .dot.gold{background:radial-gradient(circle at 35% 35%, #fff3b0, var(--gold) 60%, #d99a00); border:2px solid #fff;}
+  .dot.bomb{background:radial-gradient(circle at 35% 35%, #ff9aa5, var(--red) 60%, #a3121f); border:2px solid #fff;}
+  .mini{font-size:13px; color:var(--muted); margin-top:18px; text-align:center; line-height:1.6;}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center;
+    padding:12px 18px; z-index:5; pointer-events:none;}
+  .hud-box{background:rgba(6,20,36,.78); border:1px solid #22405e; border-radius:12px; padding:8px 16px; text-align:center; min-width:96px;}
+  .hud-box .label{font-size:11px; letter-spacing:2px; color:var(--muted); text-transform:uppercase;}
+  .hud-box .value{font-size:26px; font-weight:900; line-height:1.1;}
+  #timeVal.warn{color:var(--red); animation:blink .5s steps(2) infinite;}
+  @keyframes blink{50%{opacity:.35;}}
+  #comboVal{color:var(--gold);}
+  #muteBtn{pointer-events:auto; cursor:pointer; background:rgba(6,20,36,.78); border:1px solid #22405e; color:var(--ink);
+    border-radius:12px; padding:8px 12px; font-size:18px;}
+  /* ---------- arena ---------- */
+  #arena{position:fixed; inset:64px 0 0 0; overflow:hidden; cursor:crosshair;}
+  .target{position:absolute; border-radius:50%; cursor:pointer; border:3px solid #fff;
+    box-shadow:0 0 18px rgba(0,163,224,.85); animation:pop .14s ease-out;}
+  @keyframes pop{from{transform:scale(.4);} to{transform:scale(1);}}
+  .target.std{background:radial-gradient(circle at 35% 35%, #8fdcff, var(--sky) 60%, var(--sky-deep));}
+  .target.gold{background:radial-gradient(circle at 35% 35%, #fff3b0, var(--gold) 60%, #d99a00);
+    box-shadow:0 0 26px rgba(255,197,49,.95);}
+  .target.bomb{background:radial-gradient(circle at 35% 35%, #ff9aa5, var(--red) 60%, #a3121f);
+    box-shadow:0 0 18px rgba(255,77,94,.9);}
+  .target .ring{position:absolute; inset:-9px; border:2px dashed rgba(255,255,255,.55); border-radius:50%; animation:spin 6s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .target.gold .ring{border-color:rgba(255,197,49,.8);}
+  .target .lbl{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-weight:900; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.5); font-size:15px;}
+  .target.dying{animation:die .18s ease-in forwards; pointer-events:none;}
+  @keyframes die{to{transform:scale(1.7); opacity:0;}}
+  .float{position:absolute; font-weight:900; font-size:22px; pointer-events:none; z-index:6;
+    animation:floatUp .8s ease-out forwards; text-shadow:0 2px 6px rgba(0,0,0,.6);}
+  @keyframes floatUp{from{opacity:1; transform:translateY(0);} to{opacity:0; transform:translateY(-46px);}}
+  /* ---------- end screen ---------- */
+  .score-big{font-size:clamp(56px,10vw,96px); font-weight:900; color:var(--gold); line-height:1; margin:8px 0 2px;}
+  .stats{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin:18px 0 4px;}
+  .stat{background:rgba(255,255,255,.06); border:1px solid #22405e; border-radius:12px; padding:10px 18px; text-align:center; min-width:110px;}
+  .stat .label{font-size:11px; letter-spacing:2px; color:var(--muted); text-transform:uppercase;}
+  .stat .value{font-size:24px; font-weight:900;}
+  #board{margin-top:14px; width:min(420px,92vw); background:rgba(255,255,255,.05); border:1px solid #22405e; border-radius:14px; padding:12px 18px;}
+  #board h3{letter-spacing:2px; font-size:13px; color:var(--muted); text-transform:uppercase; margin-bottom:8px; text-align:center;}
+  #board ol{list-style:none; font-size:16px; line-height:1.9;}
+  #board li{display:flex; justify-content:space-between;}
+  #board li.me{color:var(--gold); font-weight:800;}
+  #initialsRow{margin-top:14px; display:flex; gap:10px; align-items:center; justify-content:center;}
+  #initials{width:110px; text-transform:uppercase; text-align:center; font-size:20px; font-weight:800; letter-spacing:4px;
+    padding:10px 8px; border-radius:10px; border:2px solid #3a5a78; background:#0a1f33; color:var(--ink); outline:none;}
+  #initials:focus{border-color:var(--sky);}
+  .newbest{color:var(--gold); font-weight:900; font-size:18px; margin-top:6px; animation:blink 1s steps(2) infinite;}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:rgba(6,20,36,.9);
+    border:1px solid #22405e; border-radius:999px; padding:10px 22px; font-size:15px; z-index:9; display:none;}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="titleScreen" class="screen">
+  <div class="cloud-row" aria-hidden="true">☁️ ✈️ ☁️</div>
+  <h1>SKY'S THE <span class="sky">LIMIT</span><br><span class="limit">FLICK TRAINER</span></h1>
+  <p class="tagline">The Cloud9 booth aim trainer. 60 seconds. How sharp is your flick?
+    Hit the sky targets, dodge the storm clouds, and chase the top of the booth leaderboard.</p>
+  <div class="howto">
+    <div><span class="dot std"></span><b>Sky target &nbsp;+10</b> — click it fast, it fades quickly</div>
+    <div><span class="dot gold"></span><b>Golden cloud &nbsp;+25</b> — rare, tiny, gone in a blink</div>
+    <div><span class="dot bomb"></span><b>Storm cloud &nbsp;−15</b> — don't touch it, it breaks your combo</div>
+    <div>🎯 Chain hits to build a <b>combo multiplier</b> (up to ×5). Misses reset it.</div>
+  </div>
+  <div class="btn-row">
+    <button id="startBtn" class="btn">▶&nbsp; START &nbsp;·&nbsp; 60s</button>
+  </div>
+  <p class="mini">Mouse only · No install · Works offline · Built for Cloud9 x JetBrains: Sky's The Limit<br>
+  Best booth score on this machine: <b id="bestEver">—</b></p>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="hidden">
+  <div id="hud">
+    <div class="hud-box"><div class="label">Score</div><div class="value" id="scoreVal">0</div></div>
+    <div class="hud-box"><div class="label">Time</div><div class="value" id="timeVal">60</div></div>
+    <div class="hud-box"><div class="label">Combo</div><div class="value" id="comboVal">×1</div></div>
+    <div class="hud-box"><div class="label">Accuracy</div><div class="value" id="accVal">—</div></div>
+    <button id="muteBtn" title="Sound on/off">🔊</button>
+  </div>
+  <div id="arena"></div>
+</div>
+
+<!-- END -->
+<div id="endScreen" class="screen hidden">
+  <div style="font-size:40px;" aria-hidden="true">🏆</div>
+  <h1>TIME'S UP!</h1>
+  <div id="newBest" class="newbest hidden">★ NEW BOOTH RECORD! ★</div>
+  <div class="score-big" id="finalScore">0</div>
+  <div class="stats">
+    <div class="stat"><div class="label">Hits</div><div class="value" id="finalHits">0</div></div>
+    <div class="stat"><div class="label">Accuracy</div><div class="value" id="finalAcc">0%</div></div>
+    <div class="stat"><div class="label">Best combo</div><div class="value" id="finalCombo">×1</div></div>
+    <div class="stat"><div class="label">Golden hit</div><div class="value" id="finalGold">0</div></div>
+  </div>
+  <div id="initialsRow">
+    <label for="initials" style="color:var(--muted);">Your tag:</label>
+    <input id="initials" maxlength="3" value="C9F" autocomplete="off">
+    <button id="saveScoreBtn" class="btn gold" style="padding:12px 26px; font-size:16px;">SAVE SCORE</button>
+  </div>
+  <div id="board"><h3>🏆 Booth Leaderboard — this machine</h3><ol id="boardList"></ol></div>
+  <div class="btn-row">
+    <button id="againBtn" class="btn">↻&nbsp; PLAY AGAIN</button>
+    <button id="menuBtn" class="btn ghost">Main menu</button>
+  </div>
+  <p class="mini" id="idleNote"></p>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* Sky's the Limit — Flick Trainer
+   Category 3 Event Mini Game, Cloud9 x JetBrains Hackathon 2026.
+   Single file, no dependencies, works offline. All art is original CSS/SVG-free
+   shapes; no Riot / Cloud9 trademarked assets are used. */
+
+const ROUND_MS = 60000;
+const BOARD_KEY = "stl-flick-board-v1";
+const BEST_KEY  = "stl-flick-best-v1";
+
+const $ = id => document.getElementById(id);
+const titleScreen = $("titleScreen"), gameScreen = $("gameScreen"), endScreen = $("endScreen");
+const arena = $("arena");
+
+const state = {
+  running:false, score:0, hits:0, shots:0, goldHits:0, bombsHit:0,
+  combo:0, bestCombo:0, timeLeft:60, spawnTimer:null, tickTimer:null,
+  endAt:0, muted:false, saved:false, idleTimer:null
+};
+
+/* ---------- audio (WebAudio, no files) ---------- */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if (state.muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .12, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){/* audio unavailable: play silently */}
+}
+const sfx = {
+  hit:  () => beep(660, .09, "triangle", .14),
+  gold: () => { beep(880,.09,"triangle",.16); setTimeout(()=>beep(1320,.12,"triangle",.16), 70); },
+  bomb: () => beep(140, .25, "sawtooth", .16),
+  miss: () => beep(220, .06, "sine", .05),
+  end:  () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.15), i*110)); },
+  start:() => { [392,523,659].forEach((f,i)=>setTimeout(()=>beep(f,.1,"triangle",.13), i*80)); }
+};
+
+/* ---------- leaderboard (localStorage, no network) ---------- */
+function loadBoard(){
+  try{ return JSON.parse(localStorage.getItem(BOARD_KEY) || "[]"); }catch(e){ return []; }
+}
+function saveBoard(b){ try{ localStorage.setItem(BOARD_KEY, JSON.stringify(b)); }catch(e){} }
+function renderBoard(highlightScore){
+  const b = loadBoard().slice().sort((a,c)=>c.score-a.score).slice(0,8);
+  $("boardList").innerHTML = b.length ? b.map((e,i)=>
+    `<li class="${highlightScore!=null && e.score===highlightScore && e.tag===$("initials").value.toUpperCase() ? "me":""}">
+       <span>${i+1}. ${escapeHtml(e.tag)}</span><span>${e.score}</span></li>`).join("")
+    : "<li><span>— no scores yet —</span><span></span></li>";
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function refreshBest(){
+  let best = 0; try{ best = parseInt(localStorage.getItem(BEST_KEY)||"0",10)||0; }catch(e){}
+  $("bestEver").textContent = best ? best : "—";
+}
+
+/* ---------- game flow ---------- */
+function show(el){ [titleScreen, gameScreen, endScreen].forEach(s=>s.classList.add("hidden")); el.classList.remove("hidden"); }
+function toast(msg, ms){
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._t); t._t = setTimeout(()=>t.style.display="none", ms||2200);
+}
+
+function startGame(){
+  Object.assign(state, {running:true, score:0, hits:0, shots:0, goldHits:0, bombsHit:0,
+    combo:0, bestCombo:0, timeLeft:60, saved:false});
+  arena.innerHTML = "";
+  $("scoreVal").textContent = "0"; $("timeVal").textContent = "60";
+  $("timeVal").classList.remove("warn");
+  $("comboVal").textContent = "×1"; $("accVal").textContent = "—";
+  $("newBest").classList.add("hidden"); $("idleNote").textContent = "";
+  show(gameScreen);
+  sfx.start();
+  state.endAt = Date.now() + ROUND_MS;
+  state.tickTimer = setInterval(tick, 100);
+  scheduleSpawn(350);
+}
+
+function tick(){
+  const left = Math.max(0, Math.ceil((state.endAt - Date.now())/1000));
+  state.timeLeft = left;
+  const tv = $("timeVal");
+  tv.textContent = left;
+  if (left <= 10) tv.classList.add("warn");
+  if (left <= 0) endGame();
+}
+
+function elapsed(){ return (ROUND_MS - Math.max(0, state.endAt - Date.now()))/1000; }
+function spawnInterval(){ // ramps 900ms -> 420ms over the round
+  return Math.max(420, 900 - elapsed()*8);
+}
+function targetLifetime(){ // ramps 1400ms -> 800ms
+  return Math.max(800, 1400 - elapsed()*10);
+}
+
+function scheduleSpawn(delay){
+  if (!state.running) return;
+  state.spawnTimer = setTimeout(()=>{
+    spawnTarget();
+    // busier arena as the round heats up: extra target after 15s
+    if (elapsed() > 15 && Math.random() < .45) spawnTarget();
+    scheduleSpawn(spawnInterval());
+  }, delay);
+}
+
+function spawnTarget(){
+  if (!state.running) return;
+  const r = Math.random();
+  const kind = r < .12 ? "gold" : r < .30 ? "bomb" : "std";
+  const size = kind==="gold" ? 44 : kind==="bomb" ? 62 : 56 + Math.floor(Math.random()*22);
+  const rect = arena.getBoundingClientRect();
+  const x = 8 + Math.random()*Math.max(8, rect.width  - size - 16);
+  const y = 8 + Math.random()*Math.max(8, rect.height - size - 16);
+  const el = document.createElement("div");
+  el.className = "target " + kind;
+  el.style.cssText = `left:${x}px; top:${y}px; width:${size}px; height:${size}px;`;
+  el.innerHTML = `<span class="ring"></span><span class="lbl">${kind==="gold"?"★":kind==="bomb"?"💣":""}</span>`;
+  el.dataset.kind = kind;
+  el.addEventListener("pointerdown", onTargetHit);
+  arena.appendChild(el);
+  const life = targetLifetime() * (kind==="gold" ? .8 : 1);
+  el._kill = setTimeout(()=>{ if (el.parentNode) el.remove(); }, life);
+}
+
+function comboMult(){ return Math.min(5, 1 + Math.floor(state.combo/5)); }
+
+function onTargetHit(ev){
+  ev.stopPropagation();
+  const el = ev.currentTarget;
+  if (!state.running || el.classList.contains("dying")) return;
+  clearTimeout(el._kill);
+  const kind = el.dataset.kind;
+  state.shots++;
+  let pts = 0, label = "";
+  if (kind === "bomb"){
+    state.combo = 0; state.bombsHit++;
+    pts = -15; label = "−15"; sfx.bomb();
+    toast("💣 Storm cloud! −15, combo lost");
+  } else {
+    state.hits++; if (kind === "gold") state.goldHits++;
+    state.combo++; state.bestCombo = Math.max(state.bestCombo, state.combo);
+    const mult = comboMult();
+    pts = (kind === "gold" ? 25 : 10) * mult;
+    label = "+" + pts + (mult > 1 ? "  ×" + mult : "");
+    kind === "gold" ? sfx.gold() : sfx.hit();
+  }
+  state.score = Math.max(0, state.score + pts);
+  updateHud();
+  floatText(ev.clientX, ev.clientY, label, kind === "bomb" ? "#ff6b7a" : kind === "gold" ? "#ffc531" : "#7dd8ff");
+  el.classList.add("dying");
+  setTimeout(()=>el.remove(), 180);
+}
+
+function floatText(x, y, text, color){
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = text; f.style.color = color;
+  f.style.left = (x - 20) + "px"; f.style.top = (y - 12) + "px";
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(), 820);
+}
+
+arena.addEventListener("pointerdown", ev=>{
+  if (ev.target === arena && state.running){
+    state.shots++; state.combo = 0; updateHud(); sfx.miss();
+  }
+});
+
+function updateHud(){
+  $("scoreVal").textContent = state.score;
+  $("comboVal").textContent = "×" + comboMult();
+  $("accVal").textContent = state.shots ? Math.round(state.hits/state.shots*100) + "%" : "—";
+}
+
+function endGame(){
+  state.running = false;
+  clearInterval(state.tickTimer); clearTimeout(state.spawnTimer);
+  arena.querySelectorAll(".target").forEach(t=>{ clearTimeout(t._kill); t.remove(); });
+  sfx.end();
+  const acc = state.shots ? Math.round(state.hits/state.shots*100) : 0;
+  $("finalScore").textContent = state.score;
+  $("finalHits").textContent = state.hits;
+  $("finalAcc").textContent = acc + "%";
+  $("finalCombo").textContent = "×" + Math.max(1, Math.floor(state.bestCombo/5)+1);
+  $("finalGold").textContent = state.goldHits;
+  let best = 0; try{ best = parseInt(localStorage.getItem(BEST_KEY)||"0",10)||0; }catch(e){}
+  const isRecord = state.score > best && state.score > 0;
+  if (state.score > best){ try{ localStorage.setItem(BEST_KEY, String(state.score)); }catch(e){} }
+  $("newBest").classList.toggle("hidden", !isRecord);
+  renderBoard(null);
+  show(endScreen);
+  refreshBest();
+  // booth auto-reset: back to title after 45s idle on the end screen
+  clearTimeout(state.idleTimer);
+  state.idleTimer = setTimeout(()=>{ show(titleScreen); refreshBest(); }, 45000);
+  $("idleNote").textContent = "Booth mode: returns to the title screen after 45s idle.";
+}
+
+$("saveScoreBtn").addEventListener("click", ()=>{
+  if (state.saved){ toast("Score already saved ✓"); return; }
+  const tag = ($("initials").value || "C9F").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3) || "C9F";
+  const b = loadBoard();
+  b.push({tag, score: state.score, date: new Date().toISOString().slice(0,10)});
+  saveBoard(b.sort((a,c)=>c.score-a.score).slice(0,20));
+  state.saved = true;
+  renderBoard(state.score);
+  toast("✓ Score saved to the booth leaderboard");
+});
+
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", ()=>{ clearTimeout(state.idleTimer); startGame(); });
+$("menuBtn").addEventListener("click", ()=>{ clearTimeout(state.idleTimer); show(titleScreen); refreshBest(); });
+$("muteBtn").addEventListener("click", ()=>{
+  state.muted = !state.muted;
+  $("muteBtn").textContent = state.muted ? "🔇" : "🔊";
+});
+document.addEventListener("keydown", e=>{
+  if ((e.code === "Space" || e.code === "Enter") && !titleScreen.classList.contains("hidden")){ e.preventDefault(); startGame(); }
+  if ((e.code === "Space" || e.code === "Enter") && !endScreen.classList.contains("hidden")){ e.preventDefault(); startGame(); }
+});
+document.addEventListener("visibilitychange", ()=>{
+  // pause the clock while the tab is hidden so booth players aren't cheated
+  if (document.hidden && state.running){
+    state._pausedAt = Date.now();
+  } else if (!document.hidden && state.running && state._pausedAt){
+    state.endAt += Date.now() - state._pausedAt; state._pausedAt = null;
+  }
+});
+
+refreshBest();
+renderBoard(null);
+</script>
+</body>
+</html>

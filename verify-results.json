@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "name": "page loads, title screen visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no JS exceptions on load",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "START button clickable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "game screen visible after start",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "timer counts down from 60",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clicked targets during play",
+      "ok": true,
+      "detail": "clicked=17"
+    },
+    {
+      "name": "score increases from real clicks",
+      "ok": true,
+      "detail": "score=190 acc=82% liveTargets=1"
+    },
+    {
+      "name": "accuracy shown",
+      "ok": true,
+      "detail": "acc=82%"
+    },
+    {
+      "name": "round ends at 60s with end screen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "final score matches play score",
+      "ok": true,
+      "detail": "{\"score\":\"190\",\"hits\":\"14\",\"acc\":\"82%\"}"
+    },
+    {
+      "name": "SAVE SCORE clickable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "score saved to local leaderboard",
+      "ok": true,
+      "detail": "[{\"tag\":\"TST\",\"score\":190,\"date\":\"2026-12-10\"}]"
+    },
+    {
+      "name": "leaderboard rendered on page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "PLAY AGAIN clickable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "replay resets score to 0 and restarts timer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no JS exceptions during whole playthrough",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zero external resource requests (fully offline)",
+      "ok": true,
+      "detail": "external=0"
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "shot-title.png",
+    "shot-midgame.png",
+    "shot-end.png",
+    "shot-replay.png"
+  ],
+  "passed": 18,
+  "total": 18
+}
